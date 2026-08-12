@@ -3,8 +3,16 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { HeliosConfig } from "./config.js";
 
-function todayDate(): string {
-  return new Date().toISOString().slice(0, 10);
+/**
+ * Local calendar date, not UTC. A log written at 01:00 in UTC+5:30 belongs to
+ * that day as the author experienced it, not to the previous UTC day.
+ * Set the TZ environment variable to control the zone in CI.
+ */
+export function todayDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 function nowTimestamp(): string {

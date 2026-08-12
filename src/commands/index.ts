@@ -15,7 +15,7 @@ import {
   runShell,
   getCurrentBranch,
 } from "../lib/git.js";
-import { createTodayLog, appendToTodayLog } from "../lib/log.js";
+import { createTodayLog, appendToTodayLog, todayDate } from "../lib/log.js";
 
 function info(msg: string): void {
   console.log(`☀️  ${msg}`);
@@ -145,8 +145,7 @@ export async function runCommand(cwd: string): Promise<void> {
     return;
   }
 
-  const date = new Date().toISOString().slice(0, 10);
-  const message = formatCommitMessage(config.commit_message, date);
+  const message = formatCommitMessage(config.commit_message, todayDate());
   const committed = await commitPaths(cwd, pathspec, message, config.author);
 
   if (committed) {
@@ -163,8 +162,7 @@ export async function logCommand(cwd: string, message: string): Promise<void> {
   const path = await appendToTodayLog(cwd, config, message);
   info(`Updated: ${path}`);
 
-  const date = new Date().toISOString().slice(0, 10);
-  const commitMsg = formatCommitMessage(config.commit_message, date);
+  const commitMsg = formatCommitMessage(config.commit_message, todayDate());
   const committed = await commitPaths(
     cwd,
     stagePathspec(config),
@@ -184,7 +182,7 @@ export async function logCommand(cwd: string, message: string): Promise<void> {
 
 export async function statusCommand(cwd: string): Promise<void> {
   const config = await loadConfig(cwd);
-  const date = new Date().toISOString().slice(0, 10);
+  const date = todayDate();
   const logPath = join(cwd, config.logs_dir, `${date}.md`);
 
   info(`Date:     ${date}`);

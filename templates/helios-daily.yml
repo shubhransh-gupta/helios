@@ -1,5 +1,7 @@
 # Helios daily workflow — copied into your repo by `helios init`
-# Adjust the cron schedule for your timezone (default: 06:00 UTC)
+# cron is always UTC. Set TZ below to your own zone so the log is filed under
+# the date you are actually living, then pick a cron time that lands in your
+# morning. Example: 01:30 UTC is 07:00 in Asia/Kolkata.
 
 name: Helios Daily
 
@@ -14,6 +16,8 @@ permissions:
 jobs:
   helios:
     runs-on: ubuntu-latest
+    env:
+      TZ: UTC
     steps:
       - uses: actions/checkout@v4
 
