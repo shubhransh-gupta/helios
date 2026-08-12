@@ -25,7 +25,10 @@ Recruiters see activity. You have something to talk about in interviews.
 git clone https://github.com/shubhransh-gupta/helios.git
 cd helios
 npm install
+npm link   # puts `helios` on your PATH
 ```
+
+`npm install -g github:shubhransh-gupta/helios` does **not** work: npm omits `devDependencies` for global installs from a git URL, so the TypeScript compiler is missing when the build step runs. Clone and `npm link` instead. Installing into a project (`npm install github:shubhransh-gupta/helios`) works fine, which is what the GitHub Action does.
 
 ### 2. Initialize in your dev-log repo
 
@@ -33,7 +36,7 @@ Create a dedicated repo (e.g. `dev-log` or `daily-ship`) and run:
 
 ```bash
 git init
-npm run helios -- init
+helios init
 ```
 
 This creates:
