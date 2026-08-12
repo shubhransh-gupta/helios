@@ -94,15 +94,17 @@ post_hooks:
 
 ### Commit identity
 
-Set `author` so commits are attributed to you:
+**Leave `author` unset.** Helios then uses your system git config, so your identity lives in `~/.gitconfig` and never enters a file you commit.
 
-```yaml
-author:
-  name: Your Name
-  email: you@example.com
+To get contribution credit without publishing your real address, point git at your GitHub noreply address:
+
+```bash
+git config --global user.email "<id>+<username>@users.noreply.github.com"
 ```
 
-The email **must be verified on your GitHub account**, or the commits will not appear on your contribution graph. If you would rather not publish your real address, use your GitHub noreply address (`<id>+<username>@users.noreply.github.com`).
+Find yours under [Settings → Emails](https://github.com/settings/emails), and tick **Keep my email address private** while you are there. The address is linked to your account, so commits still count on your contribution graph — they just do not expose a real inbox.
+
+Only set `author` in the config when a repo needs a different identity than your git config. Anything you write there is committed and public.
 
 > `helios.config.yaml` is committed to your repo. Never put a token, API key, or password in it — Helios never needs one. The GitHub Action uses the built-in `GITHUB_TOKEN`, and local runs reuse your existing git credentials.
 

@@ -8,10 +8,15 @@
 # Where daily logs are written (relative to repo root)
 logs_dir: logs
 
-# Git author override (optional — defaults to git config).
-# Use an email verified on your GitHub account, or commits will not show up on
-# your contribution graph. `<id>+<username>@users.noreply.github.com` works and
-# keeps your real address private.
+# Leave `author` unset (recommended). Helios then uses your system git config,
+# so your identity stays in ~/.gitconfig instead of a file you commit.
+#
+# Keep your address private and still get contribution credit by pointing git
+# at your GitHub noreply address:
+#   git config --global user.email "<id>+<username>@users.noreply.github.com"
+#
+# Only set this if a repo needs a different identity than your git config.
+# Whatever you put here is committed and public.
 # author:
 #   name: Your Name
 #   email: you@example.com
