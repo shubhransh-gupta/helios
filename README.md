@@ -104,6 +104,8 @@ git config --global user.email "<id>+<username>@users.noreply.github.com"
 
 Find yours under [Settings → Emails](https://github.com/settings/emails), and tick **Keep my email address private** while you are there. The address is linked to your account, so commits still count on your contribution graph — they just do not expose a real inbox.
 
+In GitHub Actions there is no git config to inherit, so the workflow derives the repository owner's noreply address from the API at runtime and configures git with it. Scheduled commits are therefore attributed to you and count on your graph, without any identity being written into the workflow file.
+
 Only set `author` in the config when a repo needs a different identity than your git config. Anything you write there is committed and public.
 
 > `helios.config.yaml` is committed to your repo. Never put a token, API key, or password in it — Helios never needs one. The GitHub Action uses the built-in `GITHUB_TOKEN`, and local runs reuse your existing git credentials.

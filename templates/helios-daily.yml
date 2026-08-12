@@ -21,13 +21,18 @@ jobs:
         with:
           node-version: "22"
 
-      # Runners have no git identity, so git would invent one like
-      # runner@fv-az123. The commit *author* comes from the `author` block in
-      # helios.config.yaml, and that is what GitHub credits on your graph.
-      - name: Configure committer
+      # Runners have no git identity, so git would otherwise invent one like
+      # runner@fv-az123 and the commit would earn you no contribution credit.
+      # The owner's noreply address is derived at runtime from the GitHub API,
+      # so no identity is hardcoded in this file.
+      - name: Configure identity
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          owner='${{ github.repository_owner }}'
+          id=$(gh api "users/$owner" --jq .id)
+          git config user.name "$owner"
+          git config user.email "$id+$owner@users.noreply.github.com"
 
       - name: Install Helios
         run: npm install github:shubhransh-gupta/helios
