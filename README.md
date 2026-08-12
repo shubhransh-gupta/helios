@@ -92,6 +92,20 @@ post_hooks:
   - npm run format
 ```
 
+### Commit identity
+
+Set `author` so commits are attributed to you:
+
+```yaml
+author:
+  name: Your Name
+  email: you@example.com
+```
+
+The email **must be verified on your GitHub account**, or the commits will not appear on your contribution graph. If you would rather not publish your real address, use your GitHub noreply address (`<id>+<username>@users.noreply.github.com`).
+
+> `helios.config.yaml` is committed to your repo. Never put a token, API key, or password in it — Helios never needs one. The GitHub Action uses the built-in `GITHUB_TOKEN`, and local runs reuse your existing git credentials.
+
 ### `stage` matters
 
 By default Helios stages **only your logs directory**. Anything else you have in progress stays uncommitted, so a scheduled morning run can never sweep half-finished work into a commit.

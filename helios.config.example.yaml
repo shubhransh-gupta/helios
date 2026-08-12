@@ -1,10 +1,17 @@
 # Helios configuration
 # Docs: https://github.com/shubhransh-gupta/helios
+#
+# This file is committed to your repository. Never put a GitHub token, API key,
+# or password in it. Helios never asks for one: the workflow uses the built-in
+# GITHUB_TOKEN, and local runs use whatever git credentials you already have.
 
 # Where daily logs are written (relative to repo root)
 logs_dir: logs
 
-# Git author override (optional — defaults to git config)
+# Git author override (optional — defaults to git config).
+# Use an email verified on your GitHub account, or commits will not show up on
+# your contribution graph. `<id>+<username>@users.noreply.github.com` works and
+# keeps your real address private.
 # author:
 #   name: Your Name
 #   email: you@example.com

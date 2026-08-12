@@ -21,13 +21,20 @@ jobs:
         with:
           node-version: "22"
 
+      # Runners have no git identity, so git would invent one like
+      # runner@fv-az123. The commit *author* comes from the `author` block in
+      # helios.config.yaml, and that is what GitHub credits on your graph.
+      - name: Configure committer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
       - name: Install Helios
         run: npm install github:shubhransh-gupta/helios
 
       - name: Run morning routine
         run: npx helios run
 
+      # actions/checkout leaves an authenticated remote, so no token needed here.
       - name: Push
         run: git push
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
