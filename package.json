@@ -1,0 +1,46 @@
+{
+  "name": "helios-cli",
+  "version": "0.1.0",
+  "description": "Morning automation for healthy GitHub cadence — daily dev logs and real commits",
+  "type": "module",
+  "bin": {
+    "helios": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "helios.config.example.yaml"
+  ],
+  "author": "shubhransh-gupta (https://github.com/shubhransh-gupta)",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "helios": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "github",
+    "devlog",
+    "automation",
+    "cli",
+    "productivity",
+    "open-source"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhransh-gupta/helios.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

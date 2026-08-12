@@ -1,0 +1,39 @@
+# Helios configuration
+# Docs: https://github.com/shubhransh-gupta/helios
+
+# Where daily logs are written (relative to repo root)
+logs_dir: logs
+
+# Git author override (optional — defaults to git config)
+# author:
+#   name: Your Name
+#   email: you@example.com
+
+# Commit message template. {date} is replaced with YYYY-MM-DD
+commit_message: "chore(helios): daily log {date}"
+
+# Branch to commit on
+branch: main
+
+# Auto-push after commit (local runs only; GitHub Actions handles its own push)
+auto_push: false
+
+# Optional shell commands to run before creating today's log
+# pre_hooks:
+#   - npm test
+#   - npm run lint
+
+# Optional shell commands after log creation, before commit
+# post_hooks:
+#   - npm run format
+
+# Log entry template fields (shown in new daily files)
+log_template:
+  title: "Daily Dev Log"
+  sections:
+    - name: Focus
+      prompt: "What did you work on today?"
+    - name: Learned
+      prompt: "One thing you learned or explored"
+    - name: Links
+      prompt: "PRs, articles, repos worth bookmarking"

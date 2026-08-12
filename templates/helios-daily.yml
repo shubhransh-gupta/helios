@@ -1,0 +1,33 @@
+# Helios daily workflow — copied into your repo by `helios init`
+# Adjust the cron schedule for your timezone (default: 06:00 UTC)
+
+name: Helios Daily
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  helios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Helios
+        run: npm install github:shubhransh-gupta/helios
+
+      - name: Run morning routine
+        run: npx helios run
+
+      - name: Push
+        run: git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
