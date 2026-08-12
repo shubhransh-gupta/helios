@@ -1,11 +1,16 @@
 import { access, readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig, writeDefaultConfig, formatCommitMessage } from "../lib/config.js";
+import {
+  loadConfig,
+  writeDefaultConfig,
+  formatCommitMessage,
+  stagePathspec,
+} from "../lib/config.js";
 import {
   isGitRepo,
   hasChanges,
-  commitAll,
+  commitPaths,
   push,
   runShell,
   getCurrentBranch,
@@ -45,6 +50,8 @@ export async function initCommand(cwd: string): Promise<void> {
     await writeFile(gitkeep, "", "utf-8");
   }
 
+  await ensureGitignore(cwd);
+
   const workflowDir = join(cwd, ".github", "workflows");
   await mkdir(workflowDir, { recursive: true });
   const workflowSrc = join(
@@ -62,6 +69,37 @@ export async function initCommand(cwd: string): Promise<void> {
   }
 
   info("Helios initialized! Edit helios.config.yaml, then run `helios run`.");
+  info(
+    "Commit the setup first: git add .gitignore helios.config.yaml .github logs && git commit -m 'chore: set up Helios'",
+  );
+}
+
+const GITIGNORE_ENTRIES = ["node_modules/", "dist/", ".DS_Store"];
+
+async function ensureGitignore(cwd: string): Promise<void> {
+  const gitignorePath = join(cwd, ".gitignore");
+
+  let existing = "";
+  try {
+    existing = await readFile(gitignorePath, "utf-8");
+  } catch {
+    // No .gitignore yet; one will be created below.
+  }
+
+  const present = new Set(existing.split("\n").map((line) => line.trim()));
+  const missing = GITIGNORE_ENTRIES.filter((entry) => !present.has(entry));
+
+  if (missing.length === 0) {
+    return;
+  }
+
+  const prefix = existing.length > 0 && !existing.endsWith("\n") ? "\n" : "";
+  await writeFile(
+    gitignorePath,
+    `${existing}${prefix}${missing.join("\n")}\n`,
+    "utf-8",
+  );
+  info(`Added to .gitignore: ${missing.join(", ")}`);
 }
 
 export async function runCommand(cwd: string): Promise<void> {
@@ -100,14 +138,16 @@ export async function runCommand(cwd: string): Promise<void> {
     }
   }
 
-  if (!(await hasChanges(cwd))) {
+  const pathspec = stagePathspec(config);
+
+  if (!(await hasChanges(cwd, pathspec))) {
     info("No changes to commit. You're all caught up!");
     return;
   }
 
   const date = new Date().toISOString().slice(0, 10);
   const message = formatCommitMessage(config.commit_message, date);
-  const committed = await commitAll(cwd, message, config.author);
+  const committed = await commitPaths(cwd, pathspec, message, config.author);
 
   if (committed) {
     info(`Committed: ${message}`);
@@ -123,10 +163,16 @@ export async function logCommand(cwd: string, message: string): Promise<void> {
   const path = await appendToTodayLog(cwd, config, message);
   info(`Updated: ${path}`);
 
-  if (await hasChanges(cwd)) {
-    const date = new Date().toISOString().slice(0, 10);
-    const commitMsg = formatCommitMessage(config.commit_message, date);
-    await commitAll(cwd, commitMsg, config.author);
+  const date = new Date().toISOString().slice(0, 10);
+  const commitMsg = formatCommitMessage(config.commit_message, date);
+  const committed = await commitPaths(
+    cwd,
+    stagePathspec(config),
+    commitMsg,
+    config.author,
+  );
+
+  if (committed) {
     info(`Committed: ${commitMsg}`);
 
     if (config.auto_push) {
@@ -144,6 +190,7 @@ export async function statusCommand(cwd: string): Promise<void> {
   info(`Date:     ${date}`);
   info(`Logs dir: ${config.logs_dir}`);
   info(`Branch:   ${config.branch}`);
+  info(`Stages:   ${config.stage === "all" ? "whole repo" : config.logs_dir}`);
 
   try {
     await access(logPath);
@@ -152,6 +199,6 @@ export async function statusCommand(cwd: string): Promise<void> {
     info(`Today's log: ❌ not created yet`);
   }
 
-  const dirty = await hasChanges(cwd);
-  info(`Git status: ${dirty ? "uncommitted changes" : "clean"}`);
+  const pending = await hasChanges(cwd, stagePathspec(config));
+  info(`Pending for Helios: ${pending ? "yes" : "nothing to commit"}`);
 }

@@ -21,8 +21,15 @@ export async function runGit(
   }
 }
 
-export async function hasChanges(cwd: string): Promise<boolean> {
-  const { stdout } = await runGit(["status", "--porcelain"], cwd);
+export async function hasChanges(
+  cwd: string,
+  pathspec: string[] = [],
+): Promise<boolean> {
+  const args = ["status", "--porcelain"];
+  if (pathspec.length > 0) {
+    args.push("--", ...pathspec);
+  }
+  const { stdout } = await runGit(args, cwd);
   return stdout.length > 0;
 }
 
@@ -38,16 +45,25 @@ export async function getCurrentBranch(cwd: string): Promise<string | null> {
   }
 }
 
-export async function commitAll(
+/**
+ * Commits only the given pathspec so unrelated work in progress is never
+ * swept into a Helios commit.
+ */
+export async function commitPaths(
   cwd: string,
+  pathspec: string[],
   message: string,
   author?: { name: string; email: string },
 ): Promise<boolean> {
-  if (!(await hasChanges(cwd))) {
+  if (!(await hasChanges(cwd, pathspec))) {
     return false;
   }
 
-  await runGit(["add", "-A"], cwd);
+  await runGit(["add", "--", ...pathspec], cwd);
+
+  if (!(await hasStagedChanges(cwd))) {
+    return false;
+  }
 
   const commitArgs = ["commit", "-m", message];
   if (author) {
@@ -56,6 +72,14 @@ export async function commitAll(
 
   await runGit(commitArgs, cwd);
   return true;
+}
+
+async function hasStagedChanges(cwd: string): Promise<boolean> {
+  const { stdout } = await runGit(
+    ["diff", "--cached", "--name-only"],
+    cwd,
+  );
+  return stdout.length > 0;
 }
 
 export async function push(cwd: string, branch: string): Promise<void> {

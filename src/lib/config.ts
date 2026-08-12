@@ -8,11 +8,15 @@ export interface LogSection {
   prompt: string;
 }
 
+/** Which files a Helios commit is allowed to touch. */
+export type StageScope = "logs" | "all";
+
 export interface HeliosConfig {
   logs_dir: string;
   commit_message: string;
   branch: string;
   auto_push: boolean;
+  stage: StageScope;
   author?: {
     name: string;
     email: string;
@@ -30,6 +34,7 @@ const DEFAULT_CONFIG: HeliosConfig = {
   commit_message: "chore(helios): daily log {date}",
   branch: "main",
   auto_push: false,
+  stage: "logs",
 };
 
 const CONFIG_FILENAME = "helios.config.yaml";
@@ -50,9 +55,21 @@ export async function loadConfig(cwd: string): Promise<HeliosConfig> {
   }
 
   const raw = await readFile(configPath, "utf-8");
-  const parsed = parse(raw) as Partial<HeliosConfig>;
+  const parsed = (parse(raw) ?? {}) as Partial<HeliosConfig>;
+  const config = { ...DEFAULT_CONFIG, ...parsed };
 
-  return { ...DEFAULT_CONFIG, ...parsed };
+  if (config.stage !== "logs" && config.stage !== "all") {
+    throw new Error(
+      `Invalid 'stage' value '${config.stage}' in ${CONFIG_FILENAME}. Use 'logs' or 'all'.`,
+    );
+  }
+
+  return config;
+}
+
+/** Files a Helios commit may stage, given the configured scope. */
+export function stagePathspec(config: HeliosConfig): string[] {
+  return config.stage === "all" ? ["."] : [config.logs_dir];
 }
 
 export async function writeDefaultConfig(cwd: string): Promise<void> {

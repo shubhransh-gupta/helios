@@ -15,6 +15,11 @@ commit_message: "chore(helios): daily log {date}"
 # Branch to commit on
 branch: main
 
+# What a Helios commit is allowed to stage:
+#   logs -> only logs_dir, so unrelated work in progress is never swept in
+#   all  -> the whole repo (use when hooks reformat or fix files you want committed)
+stage: logs
+
 # Auto-push after commit (local runs only; GitHub Actions handles its own push)
 auto_push: false
 

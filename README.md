@@ -81,12 +81,22 @@ commit_message: "chore(helios): daily log {date}"
 branch: main
 auto_push: false
 
+# logs -> commit only the logs directory (default)
+# all  -> commit the whole repo
+stage: logs
+
 pre_hooks:
   - npm test
 
 post_hooks:
   - npm run format
 ```
+
+### `stage` matters
+
+By default Helios stages **only your logs directory**. Anything else you have in progress stays uncommitted, so a scheduled morning run can never sweep half-finished work into a commit.
+
+Set `stage: all` only if your hooks change files you want committed too (a formatter, for example).
 
 ## Example log output
 
