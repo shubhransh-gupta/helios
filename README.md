@@ -1,14 +1,23 @@
-# ☀️ Helios
+<p align="center">
+  <img src="assets/helios-icon.png" alt="Helios Icon" width="160" style="border-radius: 28px;" />
+</p>
 
-**Morning automation for healthy GitHub cadence.**
+<h1 align="center">Helios</h1>
 
-Helios helps you maintain consistent, *meaningful* GitHub activity by automating daily dev logs and committing only when real content changes. No fake commits — just a structured habit recruiters can actually respect.
+<p align="center">
+  <strong>Morning automation for healthy GitHub cadence — daily dev logs, trending tech digests &amp; auto-merged PRs.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/shubhransh-gupta/helios/releases/latest"><img src="https://img.shields.io/github/v/release/shubhransh-gupta/helios?style=flat-square&color=f59e0b" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-38bdf8?style=flat-square" alt="MIT License" /></a>
+  <a href="action.yml"><img src="https://img.shields.io/badge/GitHub_Action-ready-22c55e?style=flat-square" alt="GitHub Action" /></a>
+</p>
+
+Helios helps you maintain consistent, *meaningful* GitHub activity by automating daily dev logs, fetching trending tech news &amp; repositories, and opening auto-merging Pull Requests. No fake commits — just a structured habit recruiters and engineers can actually respect.
 
 ```
-  ☀️
- /|\
-  |
-  |  Rise. Log. Ship.
+  ☀️  Rise. Log. Ship.
 ```
 
 ## Why Helios?
