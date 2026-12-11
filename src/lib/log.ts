@@ -2,6 +2,7 @@ import { readFile, writeFile, access } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { HeliosConfig } from "./config.js";
+import type { TrendingDigest } from "./trending.js";
 
 /**
  * Local calendar date, not UTC. A log written at 01:00 in UTC+5:30 belongs to
@@ -129,6 +130,105 @@ export async function appendToTodayLog(
 
   await writeFile(logPath, content, "utf-8");
   return logPath;
+}
+
+const DIGEST_MARKER = "<!-- helios:digest -->";
+
+function formatStoryBullet(story: {
+  title: string;
+  url: string;
+  source: string;
+  meta?: string;
+}): string {
+  const suffix = story.meta ? ` _(${story.source} · ${story.meta})_` : ` _(${story.source})_`;
+  return `- [${story.title}](${story.url})${suffix}`;
+}
+
+function insertIntoSection(
+  content: string,
+  sectionHeading: string,
+  block: string,
+): string {
+  const idx = content.indexOf(sectionHeading);
+  if (idx === -1) {
+    return `${content}\n${sectionHeading}\n\n${block}\n`;
+  }
+  const afterHeading = content.indexOf("\n## ", idx + sectionHeading.length);
+  const dividerIdx = content.indexOf("\n---", idx + sectionHeading.length);
+  let insertAt = content.length;
+  if (afterHeading !== -1) insertAt = Math.min(insertAt, afterHeading);
+  if (dividerIdx !== -1) insertAt = Math.min(insertAt, dividerIdx);
+
+  const before = content.slice(0, insertAt).trimEnd();
+  const after = content.slice(insertAt);
+  return `${before}\n\n${block}\n${after}`;
+}
+
+export async function populateDigest(
+  repoRoot: string,
+  config: HeliosConfig,
+  digest: TrendingDigest,
+): Promise<{ path: string; updated: boolean }> {
+  const date = todayDate();
+  const logPath = getTodayLogPath(repoRoot, config.logs_dir, date);
+
+  if (!(await logExists(logPath))) {
+    await createTodayLog(repoRoot, config);
+  }
+
+  let content = await readFile(logPath, "utf-8");
+  if (content.includes(DIGEST_MARKER)) {
+    return { path: logPath, updated: false };
+  }
+
+  if (digest.stories.length === 0 && digest.repos.length === 0) {
+    return { path: logPath, updated: false };
+  }
+
+  const topicNote =
+    digest.topics.length > 0
+      ? `Topics: \`${digest.topics.join("`, `")}\``
+      : "General Tech & Engineering";
+
+  if (digest.stories.length > 0) {
+    const storyLines = [
+      DIGEST_MARKER,
+      `### Trending in Tech (${topicNote})`,
+      ...digest.stories.map(formatStoryBullet),
+    ].join("\n");
+    content = insertIntoSection(content, "## Learned", storyLines);
+  }
+
+  if (digest.repos.length > 0) {
+    const repoLines = [
+      ...(digest.stories.length === 0 ? [DIGEST_MARKER] : []),
+      "### Trending Repositories",
+      ...digest.repos.map(formatStoryBullet),
+    ].join("\n");
+    content = insertIntoSection(content, "## Links", repoLines);
+  }
+
+  content = content.replace(
+    /\*Last updated:.*\*/,
+    `*Last updated: ${nowTimestamp()}*`,
+  );
+
+  await writeFile(logPath, content, "utf-8");
+  return { path: logPath, updated: true };
+}
+
+export function formatDigestSummary(digest: TrendingDigest): string {
+  const lines: string[] = [];
+  if (digest.stories.length > 0) {
+    lines.push("### Trending in Tech");
+    lines.push(...digest.stories.map(formatStoryBullet));
+  }
+  if (digest.repos.length > 0) {
+    if (lines.length > 0) lines.push("");
+    lines.push("### Trending Repositories");
+    lines.push(...digest.repos.map(formatStoryBullet));
+  }
+  return lines.join("\n");
 }
 
 async function mkdirSafe(dir: string): Promise<void> {

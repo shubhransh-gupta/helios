@@ -44,6 +44,19 @@ auto_push: false
 # post_hooks:
 #   - npm run format
 
+# Trending Tech Digest (fetched from Hacker News, Dev.to, and GitHub Trending)
+digest:
+  enabled: false
+  topics: [] # e.g. [ios, swift, ai]
+  max_items: 5
+
+# Pull Request automation settings (used by PR workflows)
+pr:
+  enabled: false
+  auto_merge: true
+  merge_method: squash
+  branch_prefix: "helios/daily-log"
+
 # Log entry template fields (shown in new daily files)
 log_template:
   title: "Daily Dev Log"

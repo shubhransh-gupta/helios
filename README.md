@@ -61,16 +61,49 @@ npm run helios -- log "Read about Rust ownership model"
 
 ### 5. Automate with GitHub Actions
 
-Push to GitHub. The included workflow runs daily at 06:00 UTC and commits your morning log automatically.
+Push to GitHub. You can use either:
 
-Adjust the cron in `.github/workflows/helios-daily.yml` for your timezone.
+- **PR + Auto-Merge Workflow (Recommended)** — Creates a daily Pull Request populated with trending tech news & repositories, and automatically merges it:
+
+  ```yaml
+  name: Helios Daily PR
+  on:
+    schedule:
+      - cron: "30 1 * * *"
+    workflow_dispatch:
+
+  permissions:
+    contents: write
+    pull-requests: write
+
+  jobs:
+    helios-pr:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v4
+        - uses: shubhransh-gupta/helios@main
+          with:
+            topics: "ios,swift,ai"
+            auto_merge: "true"
+  ```
+
+  > Enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** in your repository so `GITHUB_TOKEN` can open and merge PRs.
+
+- **Direct-commit Workflow** — The default `.github/workflows/helios-daily.yml` runs daily and commits your morning log directly to `main`.
+
+Or scaffold the PR workflow directly with:
+
+```bash
+helios init --pr
+```
 
 ## CLI reference
 
 | Command | Description |
 |---------|-------------|
-| `helios init` | Set up config, logs dir, and GitHub Action in current repo |
-| `helios run` | Morning routine — create today's log, run hooks, commit |
+| `helios init [--pr]` | Set up config, logs dir, and GitHub Action (`--pr` for auto-merging PR workflow) |
+| `helios run [--digest]` | Morning routine — create today's log, optionally fetch trending tech news, commit |
+| `helios digest [--write]` | Fetch trending tech stories & GitHub repos (`--topics`, `--max-items`, `--write`) |
 | `helios log <msg>` | Append a note to today's log and commit |
 | `helios status` | Show today's log status and git state |
 

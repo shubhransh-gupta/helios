@@ -86,6 +86,21 @@ export async function push(cwd: string, branch: string): Promise<void> {
   await runGit(["push", "origin", branch], cwd);
 }
 
+export async function createOrCheckoutBranch(
+  cwd: string,
+  branchName: string,
+): Promise<void> {
+  try {
+    await runGit(["checkout", "-b", branchName], cwd);
+  } catch {
+    await runGit(["checkout", branchName], cwd);
+  }
+}
+
+export async function pushBranch(cwd: string, branchName: string): Promise<void> {
+  await runGit(["push", "-u", "origin", branchName], cwd);
+}
+
 export async function isGitRepo(cwd: string): Promise<boolean> {
   try {
     await runGit(["rev-parse", "--git-dir"], cwd);

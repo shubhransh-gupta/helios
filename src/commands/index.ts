@@ -12,10 +12,19 @@ import {
   hasChanges,
   commitPaths,
   push,
+  pushBranch,
+  createOrCheckoutBranch,
   runShell,
   getCurrentBranch,
 } from "../lib/git.js";
-import { createTodayLog, appendToTodayLog, todayDate } from "../lib/log.js";
+import {
+  createTodayLog,
+  appendToTodayLog,
+  populateDigest,
+  formatDigestSummary,
+  todayDate,
+} from "../lib/log.js";
+import { fetchTrendingDigest } from "../lib/trending.js";
 
 function info(msg: string): void {
   console.log(`☀️  ${msg}`);
@@ -25,7 +34,14 @@ function warn(msg: string): void {
   console.warn(`⚠️  ${msg}`);
 }
 
-export async function initCommand(cwd: string): Promise<void> {
+export interface InitOptions {
+  pr?: boolean;
+}
+
+export async function initCommand(
+  cwd: string,
+  options: InitOptions = {},
+): Promise<void> {
   if (!(await isGitRepo(cwd))) {
     throw new Error("Not a git repository. Run `git init` first.");
   }
@@ -54,18 +70,19 @@ export async function initCommand(cwd: string): Promise<void> {
 
   const workflowDir = join(cwd, ".github", "workflows");
   await mkdir(workflowDir, { recursive: true });
+  const templateName = options.pr ? "helios-pr.yml" : "helios-daily.yml";
   const workflowSrc = join(
     dirname(fileURLToPath(import.meta.url)),
-    "../../templates/helios-daily.yml",
+    `../../templates/${templateName}`,
   );
-  const workflowDest = join(workflowDir, "helios-daily.yml");
+  const workflowDest = join(workflowDir, templateName);
   try {
     await access(workflowDest);
-    warn(".github/workflows/helios-daily.yml already exists — skipping.");
+    warn(`.github/workflows/${templateName} already exists — skipping.`);
   } catch {
     const workflow = await readFile(workflowSrc, "utf-8");
     await writeFile(workflowDest, workflow, "utf-8");
-    info("Added .github/workflows/helios-daily.yml");
+    info(`Added .github/workflows/${templateName}`);
   }
 
   info("Helios initialized! Edit helios.config.yaml, then run `helios run`.");
@@ -102,15 +119,31 @@ async function ensureGitignore(cwd: string): Promise<void> {
   info(`Added to .gitignore: ${missing.join(", ")}`);
 }
 
-export async function runCommand(cwd: string): Promise<void> {
+export interface RunOptions {
+  digest?: boolean;
+  topics?: string[];
+  maxItems?: number;
+  branch?: string;
+  prSummaryOut?: string;
+}
+
+export async function runCommand(
+  cwd: string,
+  options: RunOptions = {},
+): Promise<void> {
   const config = await loadConfig(cwd);
 
   if (!(await isGitRepo(cwd))) {
     throw new Error("Not a git repository.");
   }
 
+  if (options.branch) {
+    await createOrCheckoutBranch(cwd, options.branch);
+    info(`Switched to branch '${options.branch}'`);
+  }
+
   const branch = await getCurrentBranch(cwd);
-  if (branch && branch !== config.branch) {
+  if (!options.branch && branch && branch !== config.branch) {
     warn(`On branch '${branch}', config expects '${config.branch}'.`);
   } else if (!branch) {
     info("No commits yet — this will be the initial commit.");
@@ -129,6 +162,28 @@ export async function runCommand(cwd: string): Promise<void> {
     info(`Created today's log: ${path}`);
   } else {
     info(`Today's log already exists: ${path}`);
+  }
+
+  const shouldDigest = options.digest ?? config.digest?.enabled ?? false;
+  if (shouldDigest) {
+    const topics = options.topics ?? config.digest?.topics ?? [];
+    const maxItems = options.maxItems ?? config.digest?.max_items ?? 5;
+    info(
+      `Fetching trending tech digest${topics.length > 0 ? ` (${topics.join(", ")})` : ""}...`,
+    );
+    const digest = await fetchTrendingDigest(topics, maxItems);
+    const { updated } = await populateDigest(cwd, config, digest);
+    if (updated) {
+      info(
+        `Added ${digest.stories.length} stories and ${digest.repos.length} repos to today's log.`,
+      );
+    } else {
+      info("Digest already present or no items fetched.");
+    }
+    if (options.prSummaryOut) {
+      const summary = formatDigestSummary(digest);
+      await writeFile(options.prSummaryOut, summary || "Daily tech log update.", "utf-8");
+    }
   }
 
   if (config.post_hooks?.length) {
@@ -150,10 +205,51 @@ export async function runCommand(cwd: string): Promise<void> {
 
   if (committed) {
     info(`Committed: ${message}`);
+    const targetBranch = options.branch ?? config.branch;
     if (config.auto_push) {
-      await push(cwd, config.branch);
-      info(`Pushed to origin/${config.branch}`);
+      if (options.branch) {
+        await pushBranch(cwd, targetBranch);
+      } else {
+        await push(cwd, targetBranch);
+      }
+      info(`Pushed to origin/${targetBranch}`);
     }
+  }
+}
+
+export interface DigestOptions {
+  topics?: string[];
+  maxItems?: number;
+  write?: boolean;
+}
+
+export async function digestCommand(
+  cwd: string,
+  options: DigestOptions = {},
+): Promise<void> {
+  const topics = options.topics ?? [];
+  const maxItems = options.maxItems ?? 5;
+  info(
+    `Fetching trending tech digest${topics.length > 0 ? ` (${topics.join(", ")})` : ""}...`,
+  );
+  const digest = await fetchTrendingDigest(topics, maxItems);
+  const summary = formatDigestSummary(digest);
+
+  if (!summary) {
+    warn("No trending items could be fetched right now.");
+    return;
+  }
+
+  if (options.write) {
+    const config = await loadConfig(cwd);
+    const { path, updated } = await populateDigest(cwd, config, digest);
+    if (updated) {
+      info(`Updated ${path} with trending tech digest.`);
+    } else {
+      info(`Digest already present in ${path}.`);
+    }
+  } else {
+    console.log(`\n${summary}\n`);
   }
 }
 

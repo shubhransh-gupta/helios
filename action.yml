@@ -1,0 +1,127 @@
+name: "Helios Daily Tech PR"
+description: "Create and auto-merge a daily PR with trending tech news & dev logs to keep your GitHub cadence alive"
+author: "shubhransh-gupta"
+
+branding:
+  icon: "sun"
+  color: "orange"
+
+inputs:
+  topics:
+    description: "Comma-separated tech topics for the digest (e.g. 'ios,swift,ai'). Leave empty for general front-page tech."
+    required: false
+    default: ""
+  max_items:
+    description: "Maximum number of trending stories to include in the digest"
+    required: false
+    default: "5"
+  base_branch:
+    description: "Base branch to target for the Pull Request"
+    required: false
+    default: "main"
+  auto_merge:
+    description: "Automatically merge the created Pull Request"
+    required: false
+    default: "true"
+  merge_method:
+    description: "Merge method to use when auto_merge is true (squash, merge, or rebase)"
+    required: false
+    default: "squash"
+  github_token:
+    description: "GitHub token with contents:write and pull-requests:write permissions"
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  pr_url:
+    description: "URL of the created Pull Request (empty if no changes)"
+    value: ${{ steps.pr.outputs.pr_url }}
+  branch:
+    description: "Branch created for the PR"
+    value: ${{ steps.run.outputs.branch }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+
+    - name: Build Helios CLI
+      shell: bash
+      run: |
+        cd "${{ github.action_path }}"
+        npm ci
+        npm run build
+
+    - name: Configure git identity
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+      run: |
+        owner="${{ github.repository_owner }}"
+        id=$(gh api "users/$owner" --jq .id)
+        git config user.name "$owner"
+        git config user.email "$id+$owner@users.noreply.github.com"
+
+    - name: Run Helios & commit digest on feature branch
+      id: run
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: |
+        HELIOS_BIN="${{ github.action_path }}/dist/index.js"
+        DATE=$(date +%Y-%m-%d)
+        BRANCH="helios/daily-${DATE}-${{ github.run_number }}"
+
+        if [[ ! -f helios.config.yaml ]]; then
+          cp "${{ github.action_path }}/helios.config.example.yaml" helios.config.yaml
+        fi
+
+        ARGS=(run --digest --branch "$BRANCH" --max-items "${{ inputs.max_items }}" --pr-summary-out /tmp/helios-pr-body.md)
+        if [[ -n "${{ inputs.topics }}" ]]; then
+          ARGS+=(--topics "${{ inputs.topics }}")
+        fi
+
+        node "$HELIOS_BIN" "${ARGS[@]}"
+
+        BASE="${{ inputs.base_branch }}"
+        git fetch origin "$BASE" --depth=1 || true
+        AHEAD=$(git rev-list --count "origin/${BASE}..HEAD" 2>/dev/null || echo "0")
+        echo "ahead=${AHEAD}" >> "$GITHUB_OUTPUT"
+        echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+        echo "date=${DATE}" >> "$GITHUB_OUTPUT"
+
+    - name: Create & auto-merge Pull Request
+      id: pr
+      if: steps.run.outputs.ahead != '0'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+      run: |
+        BRANCH="${{ steps.run.outputs.branch }}"
+        BASE="${{ inputs.base_branch }}"
+        DATE="${{ steps.run.outputs.date }}"
+
+        git push -u origin "$BRANCH"
+
+        BODY_FILE="/tmp/helios-pr-body.md"
+        if [[ ! -s "$BODY_FILE" ]]; then
+          echo "Daily tech digest & dev log for ${DATE}." > "$BODY_FILE"
+        fi
+
+        PR_URL=$(gh pr create \
+          --base "$BASE" \
+          --head "$BRANCH" \
+          --title "chore(helios): daily tech digest ${DATE}" \
+          --body-file "$BODY_FILE")
+
+        echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"
+        echo "Created PR: ${PR_URL}"
+
+        if [[ "${{ inputs.auto_merge }}" == "true" ]]; then
+          METHOD="${{ inputs.merge_method }}"
+          gh pr merge "$PR_URL" "--${METHOD}" --delete-branch || \
+            gh pr merge "$PR_URL" "--${METHOD}" --auto --delete-branch
+        fi
