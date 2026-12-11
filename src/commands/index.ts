@@ -36,6 +36,26 @@ function warn(msg: string): void {
 
 export interface InitOptions {
   pr?: boolean;
+  repo?: string;
+}
+
+const DEFAULT_HELIOS_REPO = "shubhransh-gupta/helios";
+
+function parseGitHubOwnerRepo(remoteUrl: string): string | null {
+  const match = remoteUrl.match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/i);
+  return match ? match[1] : null;
+}
+
+async function resolveHeliosRepo(explicitRepo?: string): Promise<string> {
+  if (explicitRepo) return explicitRepo;
+  const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+  try {
+    const { runGit } = await import("../lib/git.js");
+    const { stdout } = await runGit(["remote", "get-url", "origin"], packageRoot);
+    return parseGitHubOwnerRepo(stdout) ?? DEFAULT_HELIOS_REPO;
+  } catch {
+    return DEFAULT_HELIOS_REPO;
+  }
 }
 
 export async function initCommand(
@@ -80,9 +100,11 @@ export async function initCommand(
     await access(workflowDest);
     warn(`.github/workflows/${templateName} already exists — skipping.`);
   } catch {
-    const workflow = await readFile(workflowSrc, "utf-8");
+    const heliosRepo = await resolveHeliosRepo(options.repo);
+    const rawWorkflow = await readFile(workflowSrc, "utf-8");
+    const workflow = rawWorkflow.replaceAll(DEFAULT_HELIOS_REPO, heliosRepo);
     await writeFile(workflowDest, workflow, "utf-8");
-    info(`Added .github/workflows/${templateName}`);
+    info(`Added .github/workflows/${templateName} (using ${heliosRepo})`);
   }
 
   info("Helios initialized! Edit helios.config.yaml, then run `helios run`.");

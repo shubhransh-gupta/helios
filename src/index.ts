@@ -20,9 +20,10 @@ program
   .command("init")
   .description("Initialize Helios in the current git repo")
   .option("--pr", "Scaffold the PR-based auto-merge workflow instead of direct-push")
-  .action(async (opts: { pr?: boolean }) => {
+  .option("--repo <owner/repo>", "GitHub repo slug for the Helios Action (auto-detected from fork if cloned)")
+  .action(async (opts: { pr?: boolean; repo?: string }) => {
     try {
-      await initCommand(process.cwd(), { pr: opts.pr });
+      await initCommand(process.cwd(), { pr: opts.pr, repo: opts.repo });
     } catch (error) {
       console.error(`❌ ${(error as Error).message}`);
       process.exit(1);
