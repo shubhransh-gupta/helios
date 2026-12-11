@@ -14,7 +14,7 @@ const program = new Command();
 program
   .name("helios")
   .description("☀️  Morning automation for healthy GitHub cadence")
-  .version("1.0.0");
+  .version("1.0.1");
 
 program
   .command("init")
