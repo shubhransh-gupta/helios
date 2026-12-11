@@ -3,8 +3,8 @@ description: "Create and auto-merge a daily PR with trending tech news & dev log
 author: "shubhransh-gupta"
 
 branding:
-  icon: "sun"
-  color: "orange"
+  icon: "disc"
+  color: "gray-dark"
 
 inputs:
   topics:
