@@ -8,6 +8,19 @@ export interface LogSection {
   prompt: string;
 }
 
+export interface DigestConfig {
+  enabled: boolean;
+  topics: string[];
+  max_items: number;
+}
+
+export interface PrConfig {
+  enabled: boolean;
+  auto_merge: boolean;
+  merge_method: "squash" | "merge" | "rebase";
+  branch_prefix: string;
+}
+
 /** Which files a Helios commit is allowed to touch. */
 export type StageScope = "logs" | "all";
 
@@ -23,6 +36,8 @@ export interface HeliosConfig {
   };
   pre_hooks?: string[];
   post_hooks?: string[];
+  digest?: DigestConfig;
+  pr?: PrConfig;
   log_template?: {
     title: string;
     sections: LogSection[];
@@ -35,6 +50,17 @@ const DEFAULT_CONFIG: HeliosConfig = {
   branch: "main",
   auto_push: false,
   stage: "logs",
+  digest: {
+    enabled: false,
+    topics: [],
+    max_items: 5,
+  },
+  pr: {
+    enabled: false,
+    auto_merge: true,
+    merge_method: "squash",
+    branch_prefix: "helios/daily-log",
+  },
 };
 
 const CONFIG_FILENAME = "helios.config.yaml";
