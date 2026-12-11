@@ -81,6 +81,13 @@ npm run helios -- log "Read about Rust ownership model"
 
 Push to GitHub. You can use either:
 
+- **One-command workflow download** (add Helios PR + Auto-Merge to any existing repo):
+
+  ```bash
+  mkdir -p .github/workflows
+  curl -fsSL https://raw.githubusercontent.com/shubhransh-gupta/helios/main/templates/helios-pr.yml -o .github/workflows/helios-pr.yml
+  ```
+
 - **PR + Auto-Merge Workflow (Recommended)** — Creates a daily Pull Request populated with trending tech news & repositories, and automatically merges it:
 
   ```yaml
@@ -99,7 +106,7 @@ Push to GitHub. You can use either:
       runs-on: ubuntu-latest
       steps:
         - uses: actions/checkout@v4
-        - uses: shubhransh-gupta/helios@main
+        - uses: shubhransh-gupta/helios@v1
           with:
             topics: "ios,swift,ai"
             auto_merge: "true"

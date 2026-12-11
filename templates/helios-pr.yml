@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run Helios PR Digest
-        uses: shubhransh-gupta/helios@main
+        uses: shubhransh-gupta/helios@v1
         with:
           topics: ${{ github.event.inputs.topics || 'ios,swift,ai' }}
           max_items: "5"
