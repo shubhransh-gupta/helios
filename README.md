@@ -19,14 +19,32 @@ Recruiters see activity. You have something to talk about in interviews.
 
 ## Quick start
 
-### 1. Clone and install
+### Option A: Fork & Go (Zero local setup)
+
+Want Helios running on your GitHub right away without cloning anything?
+
+1. **Fork** this repository on GitHub.
+2. Open your fork's **Settings → Actions → General → Workflow permissions**:
+   - Select **Read and write permissions**
+   - Check **Allow GitHub Actions to create and approve pull requests**
+   - Click **Save**
+3. *(Optional)* Edit `.github/workflows/helios-pr.yml` to set your preferred `topics` (e.g. `ios,swift,ai`, `rust,webassembly`, or leave empty for general front-page tech) and cron timezone.
+4. Go to **Actions → Helios Daily PR → Run workflow** to trigger your first PR immediately!
+
+Every day, your fork will automatically fetch trending tech news & repositories, open a Pull Request, and merge it into your default branch.
+
+### Option B: Clone and use in any repository
+
+#### 1. Clone and install
 
 ```bash
-git clone https://github.com/shubhransh-gupta/helios.git
+git clone https://github.com/<your-username>/helios.git
 cd helios
 npm install
 npm link   # puts `helios` on your PATH
 ```
+
+When cloned from your fork, `helios init --pr` automatically detects your fork's `owner/repo` and configures `.github/workflows/helios-pr.yml` to point to it (or pass `--repo <owner/repo>`).
 
 `npm install -g github:shubhransh-gupta/helios` does **not** work: npm omits `devDependencies` for global installs from a git URL, so the TypeScript compiler is missing when the build step runs. Clone and `npm link` instead. Installing into a project (`npm install github:shubhransh-gupta/helios`) works fine, which is what the GitHub Action does.
 

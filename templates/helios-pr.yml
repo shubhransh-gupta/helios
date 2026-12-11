@@ -33,6 +33,6 @@ jobs:
         with:
           topics: ${{ github.event.inputs.topics || 'ios,swift,ai' }}
           max_items: "5"
-          base_branch: main
+          base_branch: ${{ github.event.repository.default_branch }}
           auto_merge: "true"
           merge_method: squash
