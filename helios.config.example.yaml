@@ -21,6 +21,12 @@ logs_dir: logs
 #   name: Your Name
 #   email: you@example.com
 
+# Optional co-authors credited via `Co-authored-by:` trailers in every commit & PR.
+# Use GitHub noreply addresses to keep emails private and still credit contributors.
+# co_authors:
+#   - name: Collaborator Name
+#     email: 123456+username@users.noreply.github.com
+
 # Commit message template. {date} is replaced with YYYY-MM-DD
 commit_message: "chore(helios): daily log {date}"
 

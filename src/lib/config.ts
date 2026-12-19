@@ -24,16 +24,19 @@ export interface PrConfig {
 /** Which files a Helios commit is allowed to touch. */
 export type StageScope = "logs" | "all";
 
+export interface GitIdentity {
+  name: string;
+  email: string;
+}
+
 export interface HeliosConfig {
   logs_dir: string;
   commit_message: string;
   branch: string;
   auto_push: boolean;
   stage: StageScope;
-  author?: {
-    name: string;
-    email: string;
-  };
+  author?: GitIdentity;
+  co_authors?: GitIdentity[];
   pre_hooks?: string[];
   post_hooks?: string[];
   digest?: DigestConfig;
@@ -114,6 +117,20 @@ export function resolveRepoRoot(cwd: string): string {
 
 export function formatCommitMessage(template: string, date: string): string {
   return template.replaceAll("{date}", date);
+}
+
+export function formatCoAuthorTrailers(coAuthors?: GitIdentity[]): string {
+  if (!coAuthors || coAuthors.length === 0) return "";
+  return coAuthors
+    .filter((person) => person.name?.trim() && person.email?.trim())
+    .map((person) => `Co-authored-by: ${person.name.trim()} <${person.email.trim()}>`)
+    .join("\n");
+}
+
+export function appendCoAuthors(message: string, coAuthors?: GitIdentity[]): string {
+  const trailers = formatCoAuthorTrailers(coAuthors);
+  if (!trailers) return message;
+  return `${message}\n\n${trailers}`;
 }
 
 export async function ensureLogsDir(
