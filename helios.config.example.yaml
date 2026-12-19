@@ -22,10 +22,14 @@ logs_dir: logs
 #   email: you@example.com
 
 # Optional co-authors credited via `Co-authored-by:` trailers in every commit & PR.
+# By default, Helios credits its creators (Shubhransh Gupta & Sayana Chand.K).
+# Override this list only if you need different co-author trailers.
 # Use GitHub noreply addresses to keep emails private and still credit contributors.
 # co_authors:
-#   - name: Collaborator Name
-#     email: 123456+username@users.noreply.github.com
+#   - name: Shubhransh Gupta
+#     email: 54713516+shubhransh-gupta@users.noreply.github.com
+#   - name: Sayana Chand.K
+#     email: 87315927+schand-k@users.noreply.github.com
 
 # Commit message template. {date} is replaced with YYYY-MM-DD
 commit_message: "chore(helios): daily log {date}"

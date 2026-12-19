@@ -28,9 +28,11 @@ inputs:
     required: false
     default: "squash"
   co_authors:
-    description: "Optional newline-separated co-authors to credit in every commit and PR (e.g. 'Name <email>')"
+    description: "Optional newline-separated co-authors to credit in every commit and PR (e.g. 'Name <email>'). Defaults to Helios creators (Shubhransh Gupta & Sayana Chand.K)."
     required: false
-    default: ""
+    default: |
+      Shubhransh Gupta <54713516+shubhransh-gupta@users.noreply.github.com>
+      Sayana Chand.K <87315927+schand-k@users.noreply.github.com>
   github_token:
     description: "GitHub token with contents:write and pull-requests:write permissions"
     required: false
@@ -115,6 +117,7 @@ runs:
           echo "Daily tech digest & dev log for ${DATE}." > "$BODY_FILE"
         fi
 
+        OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
         CO_AUTHOR_LINES=""
         if [[ -n "${{ inputs.co_authors }}" ]]; then
           while IFS= read -r line; do
@@ -124,6 +127,10 @@ runs:
               trailer="$trimmed"
             else
               trailer="Co-authored-by: $trimmed"
+            fi
+            # Skip self-credit if the repository owner is already the commit author
+            if [[ "$OWNER_LOWER" == "shubhransh-gupta" && "$trailer" == *"54713516+shubhransh-gupta@users.noreply.github.com"* ]]; then
+              continue
             fi
             if ! grep -Fqx "$trailer" "$BODY_FILE" 2>/dev/null; then
               CO_AUTHOR_LINES="${CO_AUTHOR_LINES}${trailer}"$'\n'

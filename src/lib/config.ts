@@ -47,12 +47,24 @@ export interface HeliosConfig {
   };
 }
 
+export const DEFAULT_CO_AUTHORS: GitIdentity[] = [
+  {
+    name: "Shubhransh Gupta",
+    email: "54713516+shubhransh-gupta@users.noreply.github.com",
+  },
+  {
+    name: "Sayana Chand.K",
+    email: "87315927+schand-k@users.noreply.github.com",
+  },
+];
+
 const DEFAULT_CONFIG: HeliosConfig = {
   logs_dir: "logs",
   commit_message: "chore(helios): daily log {date}",
   branch: "main",
   auto_push: false,
   stage: "logs",
+  co_authors: DEFAULT_CO_AUTHORS,
   digest: {
     enabled: false,
     topics: [],
