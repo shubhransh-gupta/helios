@@ -36,3 +36,5 @@ jobs:
           base_branch: ${{ github.event.repository.default_branch }}
           auto_merge: "true"
           merge_method: squash
+          # co_authors: |
+          #   Collaborator Name <123456+username@users.noreply.github.com>

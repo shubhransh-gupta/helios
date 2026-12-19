@@ -5,6 +5,8 @@ import {
   loadConfig,
   writeDefaultConfig,
   formatCommitMessage,
+  appendCoAuthors,
+  formatCoAuthorTrailers,
   stagePathspec,
 } from "../lib/config.js";
 import {
@@ -203,8 +205,10 @@ export async function runCommand(
       info("Digest already present or no items fetched.");
     }
     if (options.prSummaryOut) {
-      const summary = formatDigestSummary(digest);
-      await writeFile(options.prSummaryOut, summary || "Daily tech log update.", "utf-8");
+      const summary = formatDigestSummary(digest) || "Daily tech log update.";
+      const trailers = formatCoAuthorTrailers(config.co_authors);
+      const body = trailers ? `${summary}\n\n${trailers}\n` : summary;
+      await writeFile(options.prSummaryOut, body, "utf-8");
     }
   }
 
@@ -223,7 +227,8 @@ export async function runCommand(
   }
 
   const message = formatCommitMessage(config.commit_message, todayDate());
-  const committed = await commitPaths(cwd, pathspec, message, config.author);
+  const fullMessage = appendCoAuthors(message, config.co_authors);
+  const committed = await commitPaths(cwd, pathspec, fullMessage, config.author);
 
   if (committed) {
     info(`Committed: ${message}`);
@@ -281,10 +286,11 @@ export async function logCommand(cwd: string, message: string): Promise<void> {
   info(`Updated: ${path}`);
 
   const commitMsg = formatCommitMessage(config.commit_message, todayDate());
+  const fullCommitMsg = appendCoAuthors(commitMsg, config.co_authors);
   const committed = await commitPaths(
     cwd,
     stagePathspec(config),
-    commitMsg,
+    fullCommitMsg,
     config.author,
   );
 

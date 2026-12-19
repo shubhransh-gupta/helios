@@ -27,6 +27,10 @@ inputs:
     description: "Merge method to use when auto_merge is true (squash, merge, or rebase)"
     required: false
     default: "squash"
+  co_authors:
+    description: "Optional newline-separated co-authors to credit in every commit and PR (e.g. 'Name <email>')"
+    required: false
+    default: ""
   github_token:
     description: "GitHub token with contents:write and pull-requests:write permissions"
     required: false
@@ -111,6 +115,29 @@ runs:
           echo "Daily tech digest & dev log for ${DATE}." > "$BODY_FILE"
         fi
 
+        CO_AUTHOR_LINES=""
+        if [[ -n "${{ inputs.co_authors }}" ]]; then
+          while IFS= read -r line; do
+            trimmed="$(echo "$line" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            [[ -z "$trimmed" ]] && continue
+            if [[ "$trimmed" == Co-authored-by:* ]]; then
+              trailer="$trimmed"
+            else
+              trailer="Co-authored-by: $trimmed"
+            fi
+            if ! grep -Fqx "$trailer" "$BODY_FILE" 2>/dev/null; then
+              CO_AUTHOR_LINES="${CO_AUTHOR_LINES}${trailer}"$'\n'
+            fi
+          done <<< "${{ inputs.co_authors }}"
+        fi
+
+        if [[ -n "$CO_AUTHOR_LINES" ]]; then
+          {
+            echo ""
+            printf "%s" "$CO_AUTHOR_LINES"
+          } >> "$BODY_FILE"
+        fi
+
         PR_URL=$(gh pr create \
           --base "$BASE" \
           --head "$BRANCH" \
@@ -122,6 +149,13 @@ runs:
 
         if [[ "${{ inputs.auto_merge }}" == "true" ]]; then
           METHOD="${{ inputs.merge_method }}"
-          gh pr merge "$PR_URL" "--${METHOD}" --delete-branch || \
-            gh pr merge "$PR_URL" "--${METHOD}" --auto --delete-branch
+          MERGE_ARGS=("--${METHOD}" --delete-branch)
+          if [[ "$METHOD" == "squash" ]]; then
+            COMMIT_TRAILERS=$(grep '^Co-authored-by:' "$BODY_FILE" || true)
+            if [[ -n "$COMMIT_TRAILERS" ]]; then
+              MERGE_ARGS+=(--body "$COMMIT_TRAILERS")
+            fi
+          fi
+          gh pr merge "$PR_URL" "${MERGE_ARGS[@]}" || \
+            gh pr merge "$PR_URL" "${MERGE_ARGS[@]}" --auto
         fi
